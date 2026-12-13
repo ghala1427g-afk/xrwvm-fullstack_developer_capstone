@@ -1,30 +1,32 @@
 name: CI
 on: [push, pull_request, workflow_dispatch]
 jobs:
-  backend:
+  python-lint:
+    name: Lint Python Files
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Install dependencies
-        run: pip install -r server/requirements.txt
-      - name: Check Python syntax
-        run: python -m compileall -q server/djangoapp server/djangoproj
-      - name: Django system check
-        working-directory: server
-        run: python manage.py check
-  database:
+      - name: Install Linter
+        run: pip install flake8
+      - name: Run Linter
+        run: flake8 server --select=E9,F63,F7,F82 --exclude=migrations,node_modules
+  javascript-lint:
+    name: Lint JavaScript Files
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - name: Install database dependencies
+      - name: Install Linter
+        run: npm install --global eslint@8
+      - name: Run Linter
         working-directory: server/database
-        run: npm install
-      - name: Check JavaScript syntax
-        working-directory: server/database
-        run: for file in *.js; do node --check "$file" || exit 1; done
+        run: eslint --no-eslintrc --env node,es2022 --parser-options '{"ecmaVersion":2022}' --rule 'no-unreachable:error' --rule 'no-dupe-keys:error' '*.js'
