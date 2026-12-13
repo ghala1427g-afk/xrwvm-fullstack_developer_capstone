@@ -1,0 +1,30 @@
+name: CI
+on: [push, pull_request, workflow_dispatch]
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: pip install -r server/requirements.txt
+      - name: Check Python syntax
+        run: python -m compileall -q server/djangoapp server/djangoproj
+      - name: Django system check
+        working-directory: server
+        run: python manage.py check
+  database:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install database dependencies
+        working-directory: server/database
+        run: npm install
+      - name: Check JavaScript syntax
+        working-directory: server/database
+        run: for file in *.js; do node --check "$file" || exit 1; done
